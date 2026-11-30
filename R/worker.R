@@ -71,6 +71,10 @@ settings = readRDS(settings_file)
 # (settings saved before it existed have no conserve entry: off, as those runs were)
 options(fastKar.conserve = isTRUE(settings$conserve))
 message('fastKar.conserve = ', getOption('fastKar.conserve'))
+# Hi-C trans model (fastKar >= f676288): settings$alpha (number) = fixed background fraction model at that alpha; absent = previous
+# conserved model (trans.ratio 1), as runs saved before alpha existed
+options(fastKar.alpha = if (is.null(settings$alpha)) FALSE else settings$alpha)
+settings$alpha = NULL
 settings$conserve = NULL
 bundle = as.data.table(readRDS(event_bundle))
 if (!nrow(bundle)) stop('event_bundle has zero rows')

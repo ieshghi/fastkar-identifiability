@@ -150,20 +150,25 @@ resources/               CCLE per-type runtime/memory
 
 ## Reproducibility
 
-This version pins fastKar `b6c951a` and runs with `conserve = TRUE` (`config.R`). Its Hi-C model differs from
+This version pins fastKar `63da9d4` and runs with `conserve = TRUE, alpha = 0.325` (`config.R`). Its Hi-C model differs from
 `fe6b5b5`, the version behind the manuscript's CCLE run `ccle_v5_local_nearest`:
-- the parameters are retrained on GM12878 kept bins, genome-wide (fastKar `scripts/modeltraining.R`);
+- the parameters are retrained on GM12878 kept bins, genome-wide (fastKar `scripts/modeltraining.R`; retrained again in
+  `34406de` with the new depth estimator);
 - the distance kernel is integrated over each pixel;
-- with `conserve = TRUE`, the inter-chromosomal term is balanced: every copy-bp has the same total contacts, so
-  copies with fewer intra-chromosomal contacts (short walks, walk ends, circles) get more trans.
+- the fixed background fraction model: every copy-bp has the same total contacts, a fraction `alpha` of all contacts
+  is background, spread over tiles by what their cis contacts leave (GM12878's 0.325; derivation in the
+  `balanced_trans_model` report). `alpha` absent (or `NULL`) in `settings` gives the previous conserved model of `b6c951a`,
+  with the retrained parameters; `conserve = FALSE` the old uniform trans term.
 
-Candidates, edit distances, noisy-observation seeds and long-read results are unchanged (same events, seeds and
-`mc_cores`), so Hi-C results can be compared event by event with a `fe6b5b5` run.
-`b6c951a` also has the optional shared truth across graph versions (`truth_graph_dir`, off by default) and a
-footprint signature that keeps closed in-footprint cycles circular (rotation-invariant, and distinct from a linear
-fragment with the same nodes). The signature only merges candidates that tie; on rare events with such cycles the
-deduplicated candidate set and the haploid grouping can differ slightly from earlier pins. Set `conserve = FALSE` to run
-the new parameters with the old uniform trans term. Use a new `run_tag`.
+Candidates, edit distances and noisy-observation seeds are unchanged (same events, seeds and `mc_cores`), so Hi-C results
+can be compared event by event with a `fe6b5b5` run; long-read results can differ in a few observations per event between
+pins. `graph_mode` is gone (fastKar PR #17): the full graph is always used, as `graph_mode = 'full'` did, so drop it from
+older configs. Use a new `run_tag`.
+
+Earlier pin `b6c951a` (2026-11-16) added the optional shared truth across graph versions (`truth_graph_dir`, off by
+default) and a footprint signature that keeps closed in-footprint cycles circular (rotation-invariant, and distinct from
+a linear fragment with the same nodes). The signature only merges candidates that tie; on rare events with such cycles
+the deduplicated candidate set and the haploid grouping can differ slightly from earlier pins.
 
 The manuscript's CCLE run (`ccle_v5_local_nearest`) used fastKar `fe6b5b5` (pinned here until `1a83d4d`). It keeps
 the 99 candidates nearest to the truth by edit distance (ties broken at random). Earlier commits kept a random

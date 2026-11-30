@@ -41,10 +41,10 @@ truth_indices = NULL
 graph_cores = 8L
 
 ## -----------------------------------------------------------------------------
-## Analysis settings, passed to fastKar:::run_graph_local_identifiability(), except conserve, which the
-## worker sets as options(fastKar.conserve) (the balanced Hi-C trans term; fastKar's default is off).
-## Identical to the CCLE run in the manuscript, ccle_v5_local_nearest, except conserve = TRUE and the
-## new Hi-C model of the pinned fastKar (see README, Reproducibility).
+## Analysis settings, passed to fastKar:::run_graph_local_identifiability(), except conserve and alpha, which
+## the worker sets as options(fastKar.conserve, fastKar.alpha) (the Hi-C trans model).
+## Identical to the CCLE run in the manuscript, ccle_v5_local_nearest, except the Hi-C model of the pinned
+## fastKar: retrained parameters and the fixed background fraction model (see README, Reproducibility).
 ## -----------------------------------------------------------------------------
 
 settings = list(
@@ -52,7 +52,6 @@ settings = list(
     n_walkers = 200,            # local.sampling() chains from the truth
     n_swaps = 3,                # swaps per chain; every visited karyotype is a candidate
     n_obs = 100,                # noisy observations of the truth per assay
-    graph_mode = 'full',
     modalities = c('hic', 'longread'),
     longread_lengths = c(1e5, 1e7),
     depth = 10,
@@ -62,7 +61,8 @@ settings = list(
     footprint_buffer_min = 1e4,
     edit_mode = 'fragment',
     longread_background = 1e-10,
-    conserve = TRUE)            # balanced (contact-conserving) Hi-C trans term
+    conserve = TRUE,            # contact-conserving Hi-C model
+    alpha = 0.325)              # fixed background fraction model at GM12878's background fraction (fastKar alpha_gm12878); NULL = previous model
 
 ## -----------------------------------------------------------------------------
 ## Cluster jobs (Flow on Slurm)
