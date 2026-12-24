@@ -18,6 +18,8 @@ n = arg_value('n', 2L)
 cores = arg_value('cores', mc_cores)
 
 events = readRDS(run_file('events.rds'))
+# with several truths per event: only the first of them
+if ('truth_index' %in% names(events)) events = events[truth_index == min(truth_index)]
 res = fread(file.path(repo, 'resources', 'ccle_event_resources.tsv'))
 events[res, on = 'type', p90_min := i.p90_min]
 set.seed(1)
@@ -27,8 +29,7 @@ message('Smoke test on: ', paste(events$event_id, ' (', events$type, ')', collap
 smoke_dir = run_file('smoke')
 unlink(smoke_dir, recursive = TRUE)
 dir.create(smoke_dir)
-saveRDS(events[, .(pair, event_id, cohort, type, ev.id, event.iid, identifiability_event_index, gg, footprint, seed)],
-        file.path(smoke_dir, 'bundle.rds'))
+saveRDS(events, file.path(smoke_dir, 'bundle.rds'))
 saveRDS(settings, file.path(smoke_dir, 'settings.rds'))
 old_wd = setwd(smoke_dir)
 status = system2('Rscript', c('--vanilla', file.path(repo, 'R', 'worker.R'), 'smoke', 'bundle.rds', 'settings.rds', cores))

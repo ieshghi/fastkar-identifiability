@@ -6,7 +6,7 @@
 ##
 ## CRAN and Bioconductor dependencies are installed as needed; packages already
 ## present are not upgraded. The GitHub packages are pinned to the commits this
-## pipeline was tested with (CCLE checkpoints reproduced exactly).
+## pipeline was tested with.
 
 lib = .libPaths()[1]
 if (!nzchar(Sys.getenv('FASTKAR_R_LIB')) || normalizePath(lib) != normalizePath(Sys.getenv('FASTKAR_R_LIB')))
@@ -26,7 +26,7 @@ pinned = c(
     'mskilab-org/skitools@ba322dc',
     'mskilab-org/gGnome@803c279',
     'mskilab-org/GxG@a8d5827',
-    'ieshghi/fastKar@63da9d4')
+    'ieshghi/fastKar@b09967e')
 if ('--flow' %in% commandArgs(trailingOnly = TRUE)) pinned = c(pinned, 'mskilab-org/Flow@63ce03d')
 
 for (r in pinned) {

@@ -43,8 +43,8 @@ graph_cores = 8L
 ## -----------------------------------------------------------------------------
 ## Analysis settings, passed to fastKar:::run_graph_local_identifiability(), except conserve and alpha, which
 ## the worker sets as options(fastKar.conserve, fastKar.alpha) (the Hi-C trans model).
-## Identical to the CCLE run in the manuscript, ccle_v5_local_nearest, except the Hi-C model of the pinned
-## fastKar: retrained parameters and the fixed background fraction model (see README, Reproducibility).
+## Same values as the CCLE run in the manuscript, ccle_v5_local_nearest, but the pinned fastKar has a newer
+## Hi-C model and Hi-C score (see README, Reproducibility).
 ## -----------------------------------------------------------------------------
 
 settings = list(
@@ -59,16 +59,15 @@ settings = list(
     hic_binsperft = 300,
     footprint_buffer_fraction = 0.2,
     footprint_buffer_min = 1e4,
-    edit_mode = 'fragment',
     longread_background = 1e-10,
-    conserve = TRUE,            # contact-conserving Hi-C model
-    alpha = 0.325)              # fixed background fraction model at GM12878's background fraction (fastKar alpha_gm12878); NULL = previous model
+    conserve = TRUE,            # contact-conserving Hi-C model (FALSE = constant background)
+    alpha = 0.325)              # fraction of contacts that is background: GM12878's (fastKar alpha_gm12878, also the default)
 
 ## -----------------------------------------------------------------------------
 ## Cluster jobs (Flow on Slurm)
 ## -----------------------------------------------------------------------------
 
-## Cores per job (walkers and edit distances; scoring is single-core).
+## Cores per job (edit distances and Hi-C scoring; the results do not depend on it).
 mc_cores = 4L
 flow_update_cores = 4L
 ## Per-type runtime and memory from the CCLE run (4 cores per job):

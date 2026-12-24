@@ -38,7 +38,7 @@ Needs R >= 4.3 with a C++ compiler, Slurm and [Flow](https://github.com/mskilab-
 ## Run
 
 Edit `config.R` (pairs table, cohort name, output directory; analysis settings default to the
-manuscript's CCLE run, with the balanced Hi-C trans term on; see Reproducibility), then:
+manuscript's CCLE run, with a newer Hi-C model; see Reproducibility), then:
 
 ```bash
 source env.sh
@@ -150,20 +150,24 @@ resources/               CCLE per-type runtime/memory
 
 ## Reproducibility
 
-This version pins fastKar `63da9d4` and runs with `conserve = TRUE, alpha = 0.325` (`config.R`). Its Hi-C model differs from
-`fe6b5b5`, the version behind the manuscript's CCLE run `ccle_v5_local_nearest`:
+This version pins fastKar `b09967e` (same results as `a095d7f` on 8 CCLE events of different types). **Use a new `run_tag`: results from it should not be mixed with those of earlier
+pins.** Changes since the previous pin, `63da9d4`:
+- Candidates: the same event and seed give the same truth but different neighbours, because sampling no longer runs in
+  forked walkers. For the same reason results no longer depend on `mc_cores`.
+- Hi-C scores leave out the diagonal pixels, and candidate maps are no longer rescaled to the noisy map's total.
+- There is one contact-conserving Hi-C model. `alpha` absent (or `NULL`) in `settings` now means GM12878's 0.325, and
+  `conserve` absent means `TRUE`; `conserve = FALSE` gives a constant background proportional to copy number.
+- `edit_mode` is gone (always `'fragment'`), as `graph_mode` was before (always `'full'`): drop both from older configs.
+  `R/worker.R` ignores them in settings saved by earlier runs if they have those values, and stops otherwise.
+
+`63da9d4` had already changed the Hi-C model from that of `fe6b5b5`, the version behind the manuscript's CCLE run
+`ccle_v5_local_nearest`:
 - the parameters are retrained on GM12878 kept bins, genome-wide (fastKar `scripts/modeltraining.R`; retrained again in
   `34406de` with the new depth estimator);
 - the distance kernel is integrated over each pixel;
 - the fixed background fraction model: every copy-bp has the same total contacts, a fraction `alpha` of all contacts
   is background, spread over tiles by what their cis contacts leave (GM12878's 0.325; derivation in the
-  `balanced_trans_model` report). `alpha` absent (or `NULL`) in `settings` gives the previous conserved model of `b6c951a`,
-  with the retrained parameters; `conserve = FALSE` the old uniform trans term.
-
-Candidates, edit distances and noisy-observation seeds are unchanged (same events, seeds and `mc_cores`), so Hi-C results
-can be compared event by event with a `fe6b5b5` run; long-read results can differ in a few observations per event between
-pins. `graph_mode` is gone (fastKar PR #17): the full graph is always used, as `graph_mode = 'full'` did, so drop it from
-older configs. Use a new `run_tag`.
+  `balanced_trans_model` report).
 
 Earlier pin `b6c951a` (2026-11-16) added the optional shared truth across graph versions (`truth_graph_dir`, off by
 default) and a footprint signature that keeps closed in-footprint cycles circular (rotation-invariant, and distinct from
@@ -199,5 +203,5 @@ With the default settings this pipeline gives the same 2239 events, ids and seed
 as `ccle_v4_local_fwdfix` (checked on a production checkpoint; mean P(MLE = truth) there: Hi-C 0.84, 10 Mb 0.73,
 100 kb 0.35). Install `ieshghi/fastKar@1c5197b` (with `DEFAULT_BSGENOME` set to an hg19 chrom.sizes file) to
 reproduce that run exactly. The earlier `ccle_v3_local_swap` run (fastKar `91f1ff3`) scored Hi-C pixels unweighted and dropped the parts of nodes the
-target only partly covers (fixed in `bd9941c` and `1c5197b`). Results depend on `mc_cores` (each event's
-forked sampling walkers draw from L'Ecuyer streams split by core).
+target only partly covers (fixed in `bd9941c` and `1c5197b`). Before `a095d7f`, results
+also depended on `mc_cores` (each event's forked sampling walkers drew from L'Ecuyer streams split by core).

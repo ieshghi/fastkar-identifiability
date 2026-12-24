@@ -67,19 +67,19 @@ graph_genome = function(gg) {
 }
 
 settings = readRDS(settings_file)
-# Balanced Hi-C trans term: a fastKar option, not an argument of run_graph_local_identifiability()
-# (settings saved before it existed have no conserve entry: off, as those runs were)
-options(fastKar.conserve = isTRUE(settings$conserve))
-message('fastKar.conserve = ', getOption('fastKar.conserve'))
-# Hi-C trans model (fastKar >= f676288): settings$alpha (number) = fixed background fraction model at that alpha; absent = previous
-# conserved model (trans.ratio 1), as runs saved before alpha existed
-options(fastKar.alpha = if (is.null(settings$alpha)) FALSE else settings$alpha)
-settings$alpha = NULL
-settings$conserve = NULL
-# fastKar no longer has graph_mode (always the full graph); settings saved before then carry graph_mode = 'full'
-if (!is.null(settings$graph_mode) && !identical(settings$graph_mode, 'full'))
-    stop('graph_mode = ', settings$graph_mode, ' is no longer supported by fastKar (full graph only)')
-settings$graph_mode = NULL
+# The Hi-C model is set through fastKar options, not arguments of run_graph_local_identifiability(). Settings
+# without conserve or alpha get fastKar's defaults: the contact-conserving model at GM12878's background fraction.
+if (!is.null(settings$conserve)) options(fastKar.conserve = settings$conserve)
+if (!is.null(settings$alpha)) options(fastKar.alpha = settings$alpha)
+message('fastKar.conserve = ', getOption('fastKar.conserve', 'default'),
+        ', fastKar.alpha = ', getOption('fastKar.alpha', 'default'))
+# Settings saved by earlier runs can carry arguments fastKar no longer has. Drop them if they ask for what fastKar
+# now always does (the full graph, edit distances between fragments), stop if they ask for anything else.
+removed = c(graph_mode = 'full', edit_mode = 'fragment')
+for (arg in names(removed))
+    if (!is.null(settings[[arg]]) && !identical(settings[[arg]], removed[[arg]]))
+        stop(arg, ' = ', settings[[arg]], ' is no longer supported by fastKar (always ', removed[[arg]], ')')
+settings = settings[!names(settings) %in% c('conserve', 'alpha', names(removed))]
 bundle = as.data.table(readRDS(event_bundle))
 if (!nrow(bundle)) stop('event_bundle has zero rows')
 required_cols = c('pair', 'event_id', 'cohort', 'type', 'gg', 'footprint', 'seed')
@@ -96,8 +96,7 @@ done = file.exists(event_file(bundle$task_id))
 message('Running local identifiability batch ', batch_id, ': ', nrow(bundle), ' events, ',
         sum(done), ' already done (checkpoints)')
 
-# L'Ecuyer streams make the forked local.sampling() walkers follow from each
-# event's seed (for a fixed mc_cores).
+# Fixed generator, so that an event's seed gives the same result in every job.
 RNGkind("L'Ecuyer-CMRG")
 # Events run one at a time and only their results are saved, so the parent
 # heap (copied into every forked worker) does not grow across the bundle.
